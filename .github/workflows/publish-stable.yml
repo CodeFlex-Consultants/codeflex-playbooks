@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      id-token: write  # Required for npm provenance
+      id-token: write  # Required for OIDC trusted publishing
     defaults:
       run:
         working-directory: cli
@@ -75,8 +75,6 @@ jobs:
 
       - name: Publish to npm
         run: npm publish --tag latest --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create GitHub Release
         uses: actions/github-script@v9
