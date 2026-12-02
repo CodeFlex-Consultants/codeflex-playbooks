@@ -138,6 +138,29 @@ export class DotnetDetector implements Detector {
       }
     }
 
+    const directoryBuildPropsFiles = context.files.filter(
+      (file) => getBasename(file) === "Directory.Build.props",
+    );
+    const propsResults = await extractTfmsFromProjectFiles(
+      context,
+      directoryBuildPropsFiles,
+      () => true,
+    );
+    for (const { file, scope, tfms } of propsResults) {
+      for (const tfm of tfms) {
+        const version = extractTfmVersion(tfm);
+        if (version) {
+          matches.push({
+            technology: "dotnet",
+            version,
+            matchedBy: file,
+            confidence: "definite",
+            scope,
+          });
+        }
+      }
+    }
+
     return matches;
   }
 }

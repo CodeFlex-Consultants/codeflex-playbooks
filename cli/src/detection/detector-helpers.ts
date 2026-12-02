@@ -125,6 +125,63 @@ export async function matchPackageDependencies(
   return matches;
 }
 
+/**
+ * Returns the project's `Directory.Packages.props` files, reusing the
+ * pre-computed list on `DetectionContext` when available.
+ */
+export function getDirectoryPackagesPropsFiles(context: DetectionContext): string[] {
+  return context.directoryPackagesPropsFiles ?? filesEndingWith(context.files, "Directory.Packages.props");
+}
+
+/**
+ * Builds a case-insensitive map of package name → version from all
+ * `Directory.Packages.props` files found in the project. Uses the context
+ * cache when available to avoid re-parsing.
+ */
+export async function buildCpmVersionMap(context: DetectionContext): Promise<Map<string, string>> {
+  if (context.cpmVersionCache) {
+    return context.cpmVersionCache;
+  }
+
+  const versionMap = new Map<string, string>();
+  const propsFiles = getDirectoryPackagesPropsFiles(context);
+
+  if (propsFiles.length === 0) {
+    context.cpmVersionCache = versionMap;
+    return versionMap;
+  }
+
+  await Promise.all(
+    propsFiles.map(async (file) => {
+      const root = await getOrParseProjectXml(context, file);
+      if (!root) return;
+
+      const packageVersions = findElements(root, "PackageVersion");
+      for (const pv of packageVersions) {
+        const include = pv.attributes["Include"];
+        if (!include) continue;
+
+        let version = pv.attributes["Version"];
+        if (!version) {
+          for (const child of pv.children) {
+            if (child.tag === "Version") {
+              const text = getTextContent(child);
+              if (text) version = text.trim();
+            }
+          }
+        }
+
+        if (version) {
+          versionMap.set(include.toLowerCase(), normalizeVersion(version) ?? version);
+        }
+      }
+    }),
+  );
+
+  context.cpmVersionCache = versionMap;
+  return versionMap;
+}
+
 export interface PackageRefMatchSpec {
   match: (include: string) => boolean;
   technology: string;
@@ -159,6 +216,7 @@ export async function matchCsprojPackageReferences(
   specs: PackageRefMatchSpec[],
 ): Promise<DetectorMatch[]> {
   const matches: DetectorMatch[] = [];
+  const cpmVersions = await buildCpmVersionMap(context);
 
   for (const file of csprojFiles) {
     const scope = deriveScope(file);
@@ -180,6 +238,10 @@ export async function matchCsprojPackageReferences(
           version = spec.extractVersion(ref);
         } else {
           version = ref.attributes["Version"];
+        }
+
+        if (!version) {
+          version = cpmVersions.get(include.toLowerCase());
         }
 
         matches.push({
