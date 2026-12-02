@@ -47,6 +47,9 @@ export async function scanProjectFiles(projectRoot: string): Promise<string[]> {
 
   const patterns = [
     "**/*.{csproj,fsproj,vbproj,sln,slnx,bicep,tf}",
+    "**/Directory.Packages.props",
+    "**/Directory.Build.props",
+    "**/Directory.Build.targets",
     "**/package.json",
     "**/angular.json",
     "**/.angular.json",

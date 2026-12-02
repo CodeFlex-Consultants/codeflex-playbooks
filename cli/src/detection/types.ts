@@ -21,6 +21,12 @@ export interface DetectionContext {
   /** Pre-computed list of .NET project files (.csproj, .fsproj, .vbproj) in `files`,
     * shared across detectors to avoid redundant scans. Falls back to computing on demand when absent. */
   dotnetProjectFiles?: string[];
+  /** Pre-computed list of `Directory.Packages.props` files in `files`, shared across
+    * detectors to avoid redundant scans. Falls back to computing on demand when absent. */
+  directoryPackagesPropsFiles?: string[];
+  /** Pre-computed map of package name (lowercase) → version from `Directory.Packages.props`
+    * files (Central Package Management). Shared across detectors to avoid re-parsing. */
+  cpmVersionCache?: Map<string, string>;
 }
 
 export interface DetectorMatch {

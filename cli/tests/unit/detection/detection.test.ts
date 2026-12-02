@@ -64,6 +64,35 @@ describe("detectProject", () => {
     });
   });
 
+  describe("dotnet-ef-cpm fixture (Central Package Management)", () => {
+    it("detects EF Core version from Directory.Packages.props", async () => {
+      const result = await detectProject(fixturePath("dotnet-ef-cpm"));
+      const techNames = result.technologies.map((t) => t.name);
+      expect(techNames).toContain("entity-framework-core");
+
+      const efCore = result.technologies.find((t) => t.name === "entity-framework-core");
+      expect(efCore?.version).toBe("11.0.0");
+    });
+
+    it("detects .NET version from Directory.Build.props", async () => {
+      const result = await detectProject(fixturePath("dotnet-ef-cpm"));
+      const dotnet = result.technologies.find((t) => t.name === "dotnet" && t.version);
+      expect(dotnet?.version).toBe("11.0");
+    });
+
+    it("CPM version satisfies an installWhen packageReference range", async () => {
+      const result = await detectProject(fixturePath("dotnet-ef-cpm"));
+      const efCore = result.technologies.find((t) => t.name === "entity-framework-core");
+      expect(efCore?.version).toBe("11.0.0");
+
+      const conditions: InstallCondition[] = [
+        { packageReference: { package: "entity-framework-core", version: ">=8 <12" } },
+      ];
+
+      expect(matchesInstallConditions(conditions, result)).toBe(true);
+    });
+  });
+
   describe("angular-app fixture", () => {
     it("detects Angular", async () => {
       const result = await detectProject(fixturePath("angular-app"));

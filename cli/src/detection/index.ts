@@ -40,6 +40,7 @@ export async function detectProject(projectRoot: string): Promise<DetectionResul
   const files = await scanProjectFiles(projectRoot);
   const packageJsonFiles = filesEndingWith(files, "package.json");
   const csprojFiles = filesEndingWith(files, ".csproj");
+  const directoryPackagesPropsFiles = filesEndingWith(files, "Directory.Packages.props");
   const packageJsonCache = await parseAllPackageJsons({ projectRoot, files }, packageJsonFiles);
   const projectFileXmlCache = new Map<string, Promise<XmlElement | null>>();
   const context = {
@@ -49,6 +50,7 @@ export async function detectProject(projectRoot: string): Promise<DetectionResul
     projectFileXmlCache,
     packageJsonFiles,
     csprojFiles,
+    directoryPackagesPropsFiles,
   };
 
   const registry = new DetectorRegistry();
