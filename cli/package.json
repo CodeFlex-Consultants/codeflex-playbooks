@@ -1,6 +1,6 @@
 {
   "name": "@codeflex-consultants/codeflex-playbooks",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "CLI for detecting project technologies, resolving engineering standards, and distributing Agent Skills to application repositories",
   "type": "module",
   "bin": {
