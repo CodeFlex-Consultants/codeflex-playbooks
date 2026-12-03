@@ -1,0 +1,54 @@
+#!/bin/sh
+# codeflex-playbooks pre-commit hook: auto-fix ESLint issues in staged CLI
+# TypeScript sources (same scope as `npm run lint`), then re-stage the fixes so
+# they land in the commit. CI remains the backstop.
+#
+# Enable once from the repo root:  git config core.hooksPath .githooks
+# Docs: docs/dev-hooks.md.  Emergency bypass: git commit --no-verify.
+
+repo_root=$(git rev-parse --show-toplevel) || exit 1
+
+# Staged CLI sources: mirrors `eslint src/ tests/` (see cli/eslint.config.js).
+staged_files=$(
+  git -C "$repo_root" diff --cached --name-only --diff-filter=ACMR \
+  | grep -E '^cli/(src|tests)/.*\.ts$'
+)
+
+if [ -z "$staged_files" ]; then
+  printf 'pre-commit: no staged CLI TypeScript files; skipping lint --fix.\n'
+  exit 0
+fi
+
+if ! command -v npm >/dev/null 2>&1; then
+  printf 'pre-commit: WARNING - npm not found; skipping lint --fix (CI still enforces it).\n'
+  exit 0
+fi
+
+cd "$repo_root/cli" || exit 1
+
+# Build a safely-quoted argument list (cli-relative paths) from the staged set.
+set --
+while IFS= read -r path; do
+  [ -n "$path" ] || continue
+  set -- "$@" "${path#cli/}"
+done <<EOF
+$staged_files
+EOF
+
+printf 'pre-commit: running ESLint --fix on staged CLI sources...\n'
+if ! npx eslint --fix "$@"; then
+  printf 'pre-commit: ESLint --fix reported unfixable problems - commit blocked.\n' >&2
+  printf 'Resolve them and re-stage, or bypass once: git commit --no-verify\n' >&2
+  exit 1
+fi
+
+# Re-stage any files the fix pass modified.
+while IFS= read -r path; do
+  [ -n "$path" ] || continue
+  git -C "$repo_root" add -- "$path"
+done <<EOF
+$staged_files
+EOF
+
+printf 'pre-commit: lint --fix applied and re-staged.\n'
+exit 0

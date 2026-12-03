@@ -37,7 +37,13 @@ export async function fetchCodeFlexReleaseSource(
     await writeFile(archivePath, Buffer.from(arrayBuffer));
 
     try {
-      await execFileAsync("tar", ["xzf", archivePath, "-C", extractDir], { timeout: 60_000 });
+      // Run from tempDir with relative operands: GNU tar (Linux CI and Git for
+      // Windows `/usr/bin/tar`) reads an operand containing a `:` before the
+      // first `/` as a remote `host:path`, which an absolute Windows temp path
+      // (`C:\...`) trips. Relative operands under a `cwd` avoid the drive-letter
+      // colon and behave identically to the previous absolute-path invocation on
+      // POSIX (Linux) and under bsdtar (Windows System32).
+      await execFileAsync("tar", ["xzf", "artifact.tar.gz", "-C", "extracted"], { cwd: tempDir, timeout: 60_000 });
     } catch (err) {
       const message = errorMessage(err);
       throw new SourceFetchError(

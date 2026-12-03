@@ -517,7 +517,12 @@ describe("fetchCodeFlexSource", () => {
       await writeFile(join(stagingDir, "release-manifest.json"), JSON.stringify(manifest));
 
       const archivePath = join(stagingDir, "artifact.tar.gz");
-      await execFileAsync("tar", ["czf", archivePath, "-C", stagingDir, "release-manifest.json", "skills"]);
+      // Operands are relative and the working directory is the staging dir, so
+      // no Windows drive letter (`C:`) reaches the tar archive argument. GNU tar
+      // (Git for Windows `/usr/bin/tar`) would otherwise read `C:\...` as a
+      // remote `host:path`; bsdtar (System32) would not. Relative operands are
+      // portable across both and produce the same top-level layout.
+      await execFileAsync("tar", ["czf", "artifact.tar.gz", "release-manifest.json", "skills"], { cwd: stagingDir });
 
       const archiveBuffer = await readFile(archivePath);
       server = createServer((_req, res) => {

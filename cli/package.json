@@ -27,6 +27,7 @@
     "build": "tsup src/bin.ts src/index.ts src/lib.ts --format esm --dts --sourcemap --target node26 && node -e \"if (process.platform !== 'win32') require('child_process').execSync('chmod +x dist/bin.js')\"",
     "dev": "tsx src/bin.ts",
     "lint": "eslint src/ tests/",
+    "lint:fix": "eslint src/ tests/ --fix",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

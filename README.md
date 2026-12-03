@@ -328,9 +328,17 @@ npm run build          # Compile TypeScript
 npm run dev            # Run CLI via tsx
 npm run typecheck      # Type-check without emitting
 npm run lint           # Lint source and tests
+npm run lint:fix       # Lint source and tests, applying safe autofixes
 npm test               # Run tests
 npm run test:coverage  # Run tests with coverage
 ```
+
+### Optional Git hooks
+
+Repo-provided Git hooks: `pre-commit` runs `eslint --fix` on staged CLI
+TypeScript files and re-stages the fixes; `pre-push` runs the full CLI test
+suite. They are disabled by default — opt in with `git config core.hooksPath
+.githooks`. See [docs/dev-hooks.md](docs/dev-hooks.md).
 
 ## Automated Releases
 
@@ -358,7 +366,8 @@ When you merge to `dev`:
 PR merged to dev
   → GitVersion computes version (e.g., 0.2.0-dev.1)
   → Workflow builds and publishes to npm with @dev tag
-  → GitHub pre-release created (tag: v0.2.0-dev.1)
+  → Tag v0.2.0-dev.1 pushed at the built commit (tag = published npm version)
+  → GitHub pre-release created on that tag
 ```
 
 Install dev releases:
@@ -375,9 +384,10 @@ When you merge `dev` into `main`:
 ```
 PR merged to main
   → GitVersion computes stable version (e.g., 0.2.0)
-  → Workflow builds and publishes to npm with @latest tag
-  → GitHub Release created (tag: v0.2.0)
-  → package.json committed back with [skip ci]
+  → Workflow builds, then publishes to npm with @latest tag
+  → package.json / package-lock.json committed back with [skip ci]
+  → Tag v0.2.0 pushed at the version-bump commit (npm version = tag = committed package.json)
+  → GitHub Release created on that tag
 ```
 
 Install stable releases:
@@ -407,6 +417,7 @@ git push origin main
 
 - **GitVersion** computes versions from git tags and commit history
 - **GitHub App token** allows pushing to protected branches (for commit-back)
+- **Tag alignment** — the release tag `vX.Y.Z` is pushed at the commit whose `package.json` equals the version published to npm, so npm, the tag, and `package.json` stay in lock-step
 - **`[skip ci]`** prevents the version-bump commit from triggering another workflow
 - **Concurrent runs** are blocked by workflow concurrency groups
 

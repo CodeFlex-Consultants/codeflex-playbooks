@@ -10,6 +10,7 @@ import { findMissingSkills, getAllLockedSkills, validateAgentsMd, validateBootst
 import { errorMessage } from "../utils/errors";
 import { globalAgentsMdPath, globalAgentsDirPath } from "../agents-md/global-paths";
 import { checkDeprecations, formatDeprecationsClassified } from "../deprecation/index";
+import { detectAgentsMdVersionDrift } from "./doctor-version-drift";
 import { AGENTS_MD_FILENAME, CLI_NAME } from "../constants";
 
 export const DOCTOR_CHECK_CODEFLEX_DIR = "codeflex-directory";
@@ -23,6 +24,7 @@ export const DOCTOR_CHECK_BOOTSTRAP_FILES = "bootstrap-files";
 export const DOCTOR_CHECK_PROJECTIONS = "projections";
 export const DOCTOR_CHECK_GLOBAL_AGENTS_MD = "global-agents-md";
 export const DOCTOR_CHECK_DEPRECATED = "deprecated-config";
+export const DOCTOR_CHECK_VERSION_DRIFT = "stale-agents-md-versions";
 
 export type DoctorSeverity = "error" | "warning" | "info";
 
@@ -64,6 +66,7 @@ export async function runAllDoctorChecks(ctx: DoctorCheckContext): Promise<Diagn
     checkProjections(projectRoot, findings, lock),
     checkGlobalAgentsMd(findings),
     checkDeprecatedConfig(projectRoot, findings),
+    checkAgentsMdVersionDrift(projectRoot, findings),
   ]);
 
   return findings;
@@ -390,6 +393,30 @@ export async function checkDeprecatedConfig(projectRoot: string, findings: Diagn
       severity: "warning",
       message: warning,
       fixable: false,
+    });
+  }
+}
+
+/**
+ * Warns when the hand-authored region of AGENTS.md (outside the CodeFlex
+ * managed section) states a technology version whose major disagrees with what
+ * the deterministic detector resolves. Read-only: these claims live in
+ * project-authored prose the CLI deliberately never rewrites, so drift is
+ * surfaced rather than auto-fixed.
+ */
+export async function checkAgentsMdVersionDrift(
+  projectRoot: string,
+  findings: DiagnosticFinding[],
+): Promise<void> {
+  const issues = await detectAgentsMdVersionDrift(projectRoot);
+
+  for (const issue of issues) {
+    findings.push({
+      check: DOCTOR_CHECK_VERSION_DRIFT,
+      severity: "warning",
+      message: `AGENTS.md mentions "${issue.alias} ${issue.claimedVersion}" but detection resolved ${issue.slug} with major version ${issue.resolvedMajor}`,
+      fixable: false,
+      fixDescription: `Update the hand-authored version claim in ${AGENTS_MD_FILENAME}, or remove hardcoded versions and source them from '${CLI_NAME} detect'`,
     });
   }
 }

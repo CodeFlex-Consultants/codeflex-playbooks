@@ -74,7 +74,40 @@ jobs:
       - run: npm test
 
       - name: Publish to npm
-        run: npm publish --tag latest --access public --provenance
+        env:
+          VERSION: ${{ steps.gitversion.outputs.majorMinorPatch }}
+        run: |
+          if npm view "@codeflex-consultants/codeflex-playbooks@${VERSION}" version >/dev/null 2>&1; then
+            echo "Version ${VERSION} already published to npm; skipping publish"
+          else
+            npm publish --tag latest --access public --provenance
+          fi
+
+      - name: Commit and push version bump
+        env:
+          VERSION: ${{ steps.gitversion.outputs.majorMinorPatch }}
+        run: |
+          if git diff --quiet package.json package-lock.json; then
+            echo "package.json already at ${VERSION}; nothing to commit"
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add package.json package-lock.json
+            git commit -m "chore(release): v${VERSION} [skip ci]"
+            git push
+          fi
+
+      - name: Tag the released version
+        env:
+          VERSION: ${{ steps.gitversion.outputs.majorMinorPatch }}
+        run: |
+          TAG="v${VERSION}"
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} already exists"
+          else
+            git tag "${TAG}"
+            git push origin "${TAG}"
+          fi
 
       - name: Create GitHub Release
         uses: actions/github-script@v9
@@ -83,24 +116,19 @@ jobs:
         with:
           script: |
             const version = '${{ steps.gitversion.outputs.majorMinorPatch }}';
-            await github.rest.repos.createRelease({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              tag_name: `v${version}`,
-              name: `@codeflex-consultants/codeflex-playbooks v${version}`,
-              generate_release_notes: true,
-            });
-
-      - name: Commit version back
-        env:
-          VERSION: ${{ steps.gitversion.outputs.majorMinorPatch }}
-        run: |
-          if git diff --quiet package.json package-lock.json; then
-            echo "No version changes to commit"
-          else
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add package.json package-lock.json
-            git commit -m "chore(release): v${VERSION} [skip ci]"
-            git push
-          fi
+            const tag = `v${version}`;
+            try {
+              await github.rest.repos.createRelease({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                tag_name: tag,
+                name: `@codeflex-consultants/codeflex-playbooks v${version}`,
+                generate_release_notes: true,
+              });
+            } catch (err) {
+              if (err.status === 422) {
+                console.log(`Release for ${tag} already exists`);
+              } else {
+                throw err;
+              }
+            }
