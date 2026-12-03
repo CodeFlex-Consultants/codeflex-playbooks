@@ -1,0 +1,34 @@
+#!/bin/sh
+# codeflex-playbooks pre-push hook: run the full CLI test suite on every push.
+# Mirrors the SmashHub tests-on-push pattern: unconditional (no path scoping),
+# fails fast, and skips with a warning when the toolchain is unavailable.
+#
+# Enable once from the repo root:  git config core.hooksPath .githooks
+# Docs: docs/dev-hooks.md.  Emergency bypass: git push --no-verify.
+
+repo_root=$(git rev-parse --show-toplevel) || exit 1
+cli_dir="$repo_root/cli"
+
+fail() {
+  printf 'pre-push: %s FAILED - push blocked.\n' "$1" >&2
+  printf 'Fix the failures, or bypass once with: git push --no-verify\n' >&2
+  exit 1
+}
+
+if ! command -v npm >/dev/null 2>&1; then
+  printf 'pre-push: WARNING - npm not found; skipping tests (CI still runs them).\n'
+  exit 0
+fi
+
+if [ ! -f "$cli_dir/package.json" ]; then
+  printf 'pre-push: WARNING - cli/package.json not found; skipping tests.\n'
+  exit 0
+fi
+
+cd "$cli_dir" || fail 'entering cli/'
+
+printf 'pre-push: CLI tests (npm test)...\n'
+npm test --silent || fail 'CLI tests'
+
+printf 'pre-push: all checks passed.\n'
+exit 0

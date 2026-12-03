@@ -366,6 +366,7 @@ The CLI tracks deprecated features (legacy bootstrap files, old directory struct
 **Important:**
 - Do NOT manually bump versions in `package.json` — GitVersion computes versions from git tags
 - Dev versions are ephemeral; only `main` commits the version back to `package.json`
+- The release tag `vX.Y.Z` is pushed at the commit carrying that version, so npm version = git tag = `package.json` stay in alignment
 - Workflows use GitHub App tokens to push to protected branches
 - `[skip ci]` in commit-back messages prevents infinite loops
 
@@ -396,8 +397,13 @@ npm run build          # Compile TypeScript
 npm run dev            # Run via tsx
 npm run typecheck      # Type-check only
 npm run lint           # ESLint
+npm run lint:fix       # ESLint with safe autofixes
 npm test               # Vitest
 ```
+
+**Git hooks:** optional `.githooks/pre-commit` runs `eslint --fix` on staged CLI
+TypeScript files and re-stages the fixes; `.githooks/pre-push` runs the full CLI
+test suite. Enable with `git config core.hooksPath .githooks`. See `docs/dev-hooks.md`.
 
 **Version management:** Never manually edit the version in `package.json`. Versions are computed automatically by GitVersion during CI based on git tags and commit history. See "Automated Releases" above.
 
