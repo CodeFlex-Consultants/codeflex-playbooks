@@ -366,7 +366,7 @@ The CLI tracks deprecated features (legacy bootstrap files, old directory struct
 **Important:**
 - Do NOT manually bump versions in `package.json` — GitVersion computes versions from git tags
 - Dev versions are ephemeral; only `main` commits the version back to `package.json`
-- The release tag `vX.Y.Z` is pushed at the commit carrying that version, so npm version = git tag = `package.json` stay in alignment
+- The release commit and tag `vX.Y.Z` are created and pushed before `npm publish`, so npm's `gitHead` resolves to the tagged commit: npm version = git tag = `gitHead` = committed `package.json`
 - Workflows use GitHub App tokens to push to protected branches
 - `[skip ci]` in commit-back messages prevents infinite loops
 

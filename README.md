@@ -384,10 +384,11 @@ When you merge `dev` into `main`:
 ```
 PR merged to main
   → GitVersion computes stable version (e.g., 0.2.0)
-  → Workflow builds, then publishes to npm with @latest tag
-  → package.json / package-lock.json committed back with [skip ci]
-  → Tag v0.2.0 pushed at the version-bump commit (npm version = tag = committed package.json)
+  → Workflow builds and tests, then commits the version bump [skip ci] and creates annotated tag v0.2.0 at that commit
+  → Commit and tag pushed to main (git becomes authoritative first)
+  → Publishes to npm with @latest — npm's gitHead resolves to the tagged commit
   → GitHub Release created on that tag
+  → npm version = git tag = gitHead = committed package.json (same version, same commit)
 ```
 
 Install stable releases:
@@ -417,7 +418,7 @@ git push origin main
 
 - **GitVersion** computes versions from git tags and commit history
 - **GitHub App token** allows pushing to protected branches (for commit-back)
-- **Tag alignment** — the release tag `vX.Y.Z` is pushed at the commit whose `package.json` equals the version published to npm, so npm, the tag, and `package.json` stay in lock-step
+- **Tag alignment** — the release commit and annotated tag `vX.Y.Z` are created and pushed **before** `npm publish`, so the tag points at the commit whose `package.json` equals the published version **and** npm's recorded `gitHead` resolves to that same tagged commit (npm version = tag = `gitHead` = `package.json`)
 - **`[skip ci]`** prevents the version-bump commit from triggering another workflow
 - **Concurrent runs** are blocked by workflow concurrency groups
 
