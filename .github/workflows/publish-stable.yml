@@ -73,13 +73,22 @@ jobs:
       - run: npm run build
       - run: npm test
 
+      - name: Publish to npm
+        env:
+          VERSION: ${{ steps.gitversion.outputs.majorMinorPatch }}
+        run: |
+          if npm view "@codeflex-consultants/codeflex-playbooks@${VERSION}" version >/dev/null 2>&1; then
+            echo "Version ${VERSION} already published to npm; skipping publish"
+          else
+            npm publish --tag latest --access public --provenance
+          fi
+
       - name: Create release commit and tag
         env:
           VERSION: ${{ steps.gitversion.outputs.majorMinorPatch }}
         run: |
-          # npm records the current HEAD as gitHead at publish time, so the
-          # release commit and its tag must exist BEFORE `npm publish` for
-          # npm's gitHead to resolve to the tagged commit.
+          # Publish happens BEFORE creating the commit/tag so that if npm
+          # publish fails, we don't leave orphaned release commits/tags.
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if ! git diff --quiet package.json package-lock.json; then
@@ -104,16 +113,6 @@ jobs:
             git push origin "v${VERSION}"
           else
             echo "Tag v${VERSION} already on remote"
-          fi
-
-      - name: Publish to npm
-        env:
-          VERSION: ${{ steps.gitversion.outputs.majorMinorPatch }}
-        run: |
-          if npm view "@codeflex-consultants/codeflex-playbooks@${VERSION}" version >/dev/null 2>&1; then
-            echo "Version ${VERSION} already published to npm; skipping publish"
-          else
-            npm publish --tag latest --access public --provenance
           fi
 
       - name: Create GitHub Release

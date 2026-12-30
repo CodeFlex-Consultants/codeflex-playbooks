@@ -7,7 +7,7 @@ branches:
     regex: ^main$
     is-main-branch: true
     is-release-branch: true
-    increment: Patch
+    increment: None
     pre-release-weight: 0
     label: null
 
